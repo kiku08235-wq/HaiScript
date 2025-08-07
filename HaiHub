@@ -1,0 +1,84 @@
+-- Haidz Fly GUI v2 (Fly có hướng di chuyển + tốc độ)
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+-- GUI
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "HaidzFlyGUI"
+
+local frame = Instance.new("Frame", gui)
+frame.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+frame.Size = UDim2.new(0, 200, 0, 100)
+frame.Position = UDim2.new(0, 20, 0.5, -50)
+
+local title = Instance.new("TextLabel", frame)
+title.Text = "Haidz Fly GUI"
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.SourceSansBold
+title.TextScaled = true
+
+local toggleBtn = Instance.new("TextButton", frame)
+toggleBtn.Text = "Click to Fly"
+toggleBtn.Size = UDim2.new(1, -20, 0, 30)
+toggleBtn.Position = UDim2.new(0, 10, 0, 35)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+toggleBtn.TextColor3 = Color3.new(1,1,1)
+toggleBtn.Font = Enum.Font.SourceSans
+toggleBtn.TextScaled = true
+
+local speedBox = Instance.new("TextBox", frame)
+speedBox.PlaceholderText = "Speed"
+speedBox.Text = "10"
+speedBox.Size = UDim2.new(1, -20, 0, 25)
+speedBox.Position = UDim2.new(0, 10, 1, -30)
+speedBox.BackgroundColor3 = Color3.new(1,1,1)
+speedBox.TextColor3 = Color3.new(0,0,0)
+speedBox.Font = Enum.Font.SourceSans
+speedBox.TextScaled = true
+
+-- Fly control
+local flying = false
+local velocity = Instance.new("BodyVelocity")
+velocity.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+velocity.Velocity = Vector3.zero
+velocity.P = 1250
+
+local direction = Vector3.zero
+
+-- Get move direction from input
+RunService.RenderStepped:Connect(function()
+	if flying then
+		local cam = workspace.CurrentCamera
+		local moveDir = UIS:GetFocusedTextBox() and Vector3.zero or player:GetMouse().Hit.LookVector
+		local speed = tonumber(speedBox.Text) or 10
+
+		-- Use camera's CFrame direction with WASD
+		local inputDirection = Vector3.zero
+		if UIS:IsKeyDown(Enum.KeyCode.W) then inputDirection += cam.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then inputDirection -= cam.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then inputDirection -= cam.CFrame.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then inputDirection += cam.CFrame.RightVector end
+
+		direction = inputDirection.Unit * speed
+		velocity.Velocity = direction + Vector3.new(0, 0, 0)
+	end
+end)
+
+toggleBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	if flying then
+		velocity.Parent = humanoidRootPart
+		toggleBtn.Text = "Flying... Click to Stop"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+	else
+		velocity.Parent = nil
+		toggleBtn.Text = "Click to Fly"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+	end
+end)
